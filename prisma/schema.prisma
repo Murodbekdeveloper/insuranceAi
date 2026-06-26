@@ -1,0 +1,166 @@
+// OSAGO (TVEJMQS) sug'urta platformasi — ma'lumotlar bazasi sxemasi
+// Prisma + PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ResidencyType {
+  RESIDENT
+  NON_RESIDENT
+}
+
+enum VehicleWeightType {
+  OGIR
+  YENGIL
+}
+
+enum PlateCountryType {
+  UZ
+  XORIJ
+}
+
+enum DriverMode {
+  LIMITED
+  UNLIMITED
+}
+
+enum PolicyStatus {
+  DRAFT
+  PENDING_PAYMENT
+  PAID
+  CONFIRMED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model User {
+  id               String         @id @default(uuid())
+  email            String         @unique
+  passwordHash     String?
+  googleId         String?        @unique
+  fullName         String?
+  phone            String?
+  residencyType    ResidencyType?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  policies         Policy[]
+  cards            SavedCard[]
+  refreshTokens    RefreshToken[]
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  deviceInfo String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Policy {
+  id                  String            @id @default(uuid())
+  userId              String
+  user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status              PolicyStatus      @default(DRAFT)
+  policyNumber        String?           @unique
+
+  residencyType       ResidencyType     @default(RESIDENT)
+
+  // Avtomobil ma'lumotlari (Step 4)
+  vehicleWeightType   VehicleWeightType?
+  plateCountryType    PlateCountryType?
+  plateNumber         String?
+  techSeries          String?
+  techNumber          String?
+  model               String?
+  vehicleType         String?
+  issuedDate          DateTime?
+  manufactureYear     Int?
+  vinNumber           String?
+  engineNumber        String?
+  region              String?
+  ownerPhone          String?
+
+  // Haydovchilar (Step 5)
+  driverMode          DriverMode?
+  durationMonths      Int               @default(12)
+  durationDays        Int?
+
+  // Narx (audit uchun tiyin'da)
+  basePremium         Int?
+  finalPremium        Int?
+  appliedCoefficients Json?
+
+  verifiedAt          DateTime?
+  paidAt              DateTime?
+  policyPdfUrl        String?
+
+  drivers             Driver[]
+  payment             Payment?
+
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([userId])
+}
+
+model Driver {
+  id             String   @id @default(uuid())
+  policyId       String
+  policy         Policy   @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  fullName       String
+  passportSeries String
+  passportNumber String
+  birthDate      DateTime
+
+  @@index([policyId])
+}
+
+model SavedCard {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brand      String
+  last4      String
+  holderName String
+  expMonth   Int
+  expYear    Int
+  tokenRef   String
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  policyId    String        @unique
+  policy      Policy        @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  cardId      String
+  amountTiyin Int
+  status      PaymentStatus @default(PENDING)
+  providerRef String?
+  createdAt   DateTime      @default(now())
+}
+
+model TariffRate {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       Float
+  description String
+  updatedAt   DateTime @updatedAt
+}

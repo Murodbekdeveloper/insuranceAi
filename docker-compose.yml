@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: osago-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: osago
+      POSTGRES_PASSWORD: osago
+      POSTGRES_DB: osago
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U osago']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: osago-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    container_name: osago-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      CORS_ORIGIN: http://localhost:3000
+      FRONTEND_URL: http://localhost:3000
+      DATABASE_URL: postgresql://osago:osago@postgres:5432/osago?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_ACCESS_SECRET: change-me-access-secret
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_SECRET: change-me-refresh-secret
+      JWT_REFRESH_TTL: 30d
+      JWT_REFRESH_TTL_DAYS: 30
+      GOOGLE_CLIENT_ID: stub-client-id
+      GOOGLE_CLIENT_SECRET: stub-client-secret
+      GOOGLE_CALLBACK_URL: http://localhost:4000/auth/google/callback
+    ports:
+      - '4000:4000'
+
+volumes:
+  pgdata:

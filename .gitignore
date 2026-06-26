@@ -1,0 +1,24 @@
+# Dependencies
+node_modules
+
+# Build
+dist
+build
+coverage
+
+# Runtime / generated
+storage
+*.log
+*.tsbuildinfo
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Firebase service account (agar qo'shilsa)
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+
+# OS
+.DS_Store
