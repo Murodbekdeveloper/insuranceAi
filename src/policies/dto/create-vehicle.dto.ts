@@ -13,11 +13,13 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { REGIONS } from '../../tariffs/tariff-keys';
+import { stripAndUppercase } from '../../common/transforms/string.transforms';
+import {
+  UZ_PHONE_REGEX,
+  UZ_PHONE_MESSAGE,
+} from '../../common/constants/validation.constants';
 
 const CURRENT_YEAR = new Date().getFullYear();
-
-const strip = (v: unknown) =>
-  typeof v === 'string' ? v.replace(/\s+/g, '').toUpperCase() : v;
 
 export class CreateVehicleDto {
   @ApiProperty({ enum: ['OGIR', 'YENGIL'] })
@@ -29,7 +31,7 @@ export class CreateVehicleDto {
   plateCountryType: 'UZ' | 'XORIJ';
 
   @ApiProperty({ example: '01A123BB', description: 'UZ: 01A123BB; XORIJ: erkin' })
-  @Transform(({ value }) => strip(value))
+  @Transform(({ value }) => stripAndUppercase(value))
   @ValidateIf((o: CreateVehicleDto) => o.plateCountryType === 'UZ')
   @Matches(/^\d{2}[A-Z]\d{3}[A-Z]{2}$/, {
     message: "UZ davlat raqami formati noto'g'ri (01A123BB)",
@@ -39,7 +41,7 @@ export class CreateVehicleDto {
   plateNumber: string;
 
   @ApiProperty({ example: 'AAF' })
-  @Transform(({ value }) => strip(value))
+  @Transform(({ value }) => stripAndUppercase(value))
   @Matches(/^[A-Z]{2,4}$/, { message: "Texpasport seriyasi noto'g'ri" })
   techSeries: string;
 
@@ -68,12 +70,12 @@ export class CreateVehicleDto {
   manufactureYear: number;
 
   @ApiProperty({ example: 'XTA210940L1234567' })
-  @Transform(({ value }) => strip(value))
+  @Transform(({ value }) => stripAndUppercase(value))
   @Matches(/^[A-HJ-NPR-Z0-9]{6,17}$/, { message: "Kuzov/VIN formati noto'g'ri" })
   vinNumber: string;
 
   @ApiProperty({ example: 'A15SMS1234567' })
-  @Transform(({ value }) => strip(value))
+  @Transform(({ value }) => stripAndUppercase(value))
   @IsString()
   @MinLength(4)
   engineNumber: string;
@@ -86,6 +88,6 @@ export class CreateVehicleDto {
   @Transform(({ value }) =>
     typeof value === 'string' ? value.replace(/\s+/g, '') : value,
   )
-  @Matches(/^\+998\d{9}$/, { message: 'Telefon +998XXXXXXXXX formatida' })
+  @Matches(UZ_PHONE_REGEX, { message: UZ_PHONE_MESSAGE })
   ownerPhone: string;
 }

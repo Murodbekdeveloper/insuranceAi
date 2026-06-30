@@ -11,9 +11,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-
-const upper = (v: unknown) =>
-  typeof v === 'string' ? v.replace(/\s+/g, '').toUpperCase() : v;
+import { stripAndUppercase } from '../../common/transforms/string.transforms';
 
 export class DriverDto {
   @ApiProperty({ example: "Akbarov Jamshid Botir o'g'li" })
@@ -21,7 +19,7 @@ export class DriverDto {
   fullName: string;
 
   @ApiProperty({ example: 'AA' })
-  @Transform(({ value }) => upper(value))
+  @Transform(({ value }) => stripAndUppercase(value))
   @Matches(/^[A-Z]{2}$/, { message: 'Pasport seriyasi 2 ta lotin harfi' })
   passportSeries: string;
 
