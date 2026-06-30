@@ -9,20 +9,23 @@ import {
   InvalidPolicyStateException,
   PaymentDeclinedException,
 } from '../common/exceptions/app.exceptions';
+import { generatePolicyNumber } from '../common/utils/policy-number.util';
+import { detectCardBrand } from '../common/utils/card-brand.util';
 import {
   PAYMENT_PROVIDER,
   PaymentProvider,
 } from './providers/payment-provider.interface';
 import { AddCardDto } from './dto/add-card.dto';
 
-function detectBrand(cardNumber: string): string {
-  const d = cardNumber.replace(/\D/g, '');
-  if (/^4/.test(d)) return 'VISA';
-  if (/^5[1-5]/.test(d) || /^2[2-7]/.test(d)) return 'MASTERCARD';
-  if (/^8600/.test(d)) return 'UZCARD';
-  if (/^9860/.test(d)) return 'HUMO';
-  return 'UNKNOWN';
-}
+const CARD_PUBLIC_SELECT = {
+  id: true,
+  brand: true,
+  last4: true,
+  holderName: true,
+  expMonth: true,
+  expYear: true,
+  createdAt: true,
+} as const;
 
 @Injectable()
 export class PaymentsService {
@@ -36,15 +39,7 @@ export class PaymentsService {
     return this.prisma.savedCard.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        brand: true,
-        last4: true,
-        holderName: true,
-        expMonth: true,
-        expYear: true,
-        createdAt: true,
-      },
+      select: CARD_PUBLIC_SELECT,
     });
   }
 
@@ -55,22 +50,14 @@ export class PaymentsService {
     return this.prisma.savedCard.create({
       data: {
         userId,
-        brand: detectBrand(dto.cardNumber),
+        brand: detectCardBrand(dto.cardNumber),
         last4,
         holderName: dto.holderName.toUpperCase(),
         expMonth: dto.expMonth,
         expYear: dto.expYear,
         tokenRef,
       },
-      select: {
-        id: true,
-        brand: true,
-        last4: true,
-        holderName: true,
-        expMonth: true,
-        expYear: true,
-        createdAt: true,
-      },
+      select: CARD_PUBLIC_SELECT,
     });
   }
 
@@ -123,7 +110,7 @@ export class PaymentsService {
       data: { status: 'SUCCESS', providerRef: result.providerRef },
     });
 
-    const policyNumber = this.generatePolicyNumber();
+    const policyNumber = generatePolicyNumber();
     const updated = await this.prisma.policy.update({
       where: { id: policyId },
       data: { status: 'PAID', paidAt: new Date(), policyNumber },
@@ -136,8 +123,4 @@ export class PaymentsService {
     return updated;
   }
 
-  private generatePolicyNumber(): string {
-    const n = Math.floor(100000 + Math.random() * 900000);
-    return `OSG-${new Date().getFullYear()}-${n}`;
-  }
 }

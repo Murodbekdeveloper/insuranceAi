@@ -13,6 +13,7 @@ import {
   VehicleVerificationFailedException,
   InsufficientDriversException,
 } from '../common/exceptions/app.exceptions';
+import { generatePolicyNumber } from '../common/utils/policy-number.util';
 import { CreatePolicyDto } from './dto/create-policy.dto';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { CreateDriversDto } from './dto/create-drivers.dto';
@@ -128,15 +129,7 @@ export class PoliciesService {
     this.assertVehicleAndDriversReady(policy);
 
     const breakdown = await this.computeBreakdown(policy);
-
-    await this.prisma.policy.update({
-      where: { id },
-      data: {
-        basePremium: breakdown.basePremium,
-        finalPremium: breakdown.total,
-        appliedCoefficients: breakdown as unknown as Prisma.InputJsonValue,
-      },
-    });
+    await this.saveBreakdown(id, breakdown);
 
     return breakdown;
   }
@@ -158,9 +151,7 @@ export class PoliciesService {
       where: { id },
       data: {
         status: 'PENDING_PAYMENT',
-        basePremium: breakdown.basePremium,
-        finalPremium: breakdown.total,
-        appliedCoefficients: breakdown as unknown as Prisma.InputJsonValue,
+        ...this.breakdownToData(breakdown),
       },
       include: { drivers: true },
     });
@@ -198,8 +189,24 @@ export class PoliciesService {
   }
 
   generatePolicyNumber(): string {
-    const n = Math.floor(100000 + Math.random() * 900000);
-    const year = new Date().getFullYear();
-    return `OSG-${year}-${n}`;
+    return generatePolicyNumber();
+  }
+
+  private breakdownToData(breakdown: PremiumBreakdown) {
+    return {
+      basePremium: breakdown.basePremium,
+      finalPremium: breakdown.total,
+      appliedCoefficients: breakdown as unknown as Prisma.InputJsonValue,
+    };
+  }
+
+  private async saveBreakdown(
+    id: string,
+    breakdown: PremiumBreakdown,
+  ): Promise<void> {
+    await this.prisma.policy.update({
+      where: { id },
+      data: this.breakdownToData(breakdown),
+    });
   }
 }
