@@ -30,4 +30,6 @@ export const validationSchema = Joi.object({
   FIREBASE_PRIVATE_KEY: Joi.string().optional(),
 
   FRONTEND_URL: Joi.string().default('http://localhost:3000'),
+
+  ADMIN_EMAILS: Joi.string().default(''),
 });

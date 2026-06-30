@@ -44,8 +44,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
         }
       }
     } else if (exception instanceof Error) {
-      message = exception.message;
       this.logger.error(exception.message, exception.stack);
+      if (process.env.NODE_ENV === 'production') {
+        message = 'Serverda kutilmagan xatolik yuz berdi';
+      } else {
+        message = exception.message;
+      }
     }
 
     if (status >= 500) {

@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AdminGuard } from '../auth/guards/admin.guard';
 import { TariffsService } from './tariffs.service';
 import { UpdateTariffDto } from './dto/tariff.dto';
 
@@ -23,7 +24,7 @@ export class TariffsController {
   }
 
   @Patch(':key')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Koeffitsientni yangilash (admin)' })
   update(@Param('key') key: string, @Body() dto: UpdateTariffDto) {

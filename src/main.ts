@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
@@ -10,6 +11,7 @@ async function bootstrap(): Promise<void> {
   const config = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
 
+  app.use(helmet());
   app.use(cookieParser());
 
   app.useGlobalPipes(
@@ -43,17 +45,19 @@ async function bootstrap(): Promise<void> {
     credentials: true,
   });
 
-  // Swagger
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('OSAGO Sug\'urta API')
-    .setDescription(
-      'OSAGO (TVEJMQS) majburiy avtomobil sug\'urtasi platformasi backend API',
-    )
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document);
+  // Swagger — faqat production bo'lmagan muhitlarda
+  if (config.get<string>('nodeEnv') !== 'production') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('OSAGO Sug\'urta API')
+      .setDescription(
+        'OSAGO (TVEJMQS) majburiy avtomobil sug\'urtasi platformasi backend API',
+      )
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = config.get<number>('port') ?? 4000;
   await app.listen(port);
