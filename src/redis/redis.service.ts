@@ -36,7 +36,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.client?.quit().catch(() => undefined);
+    await this.client?.quit().catch((err: Error) => {
+      this.logger.warn(`Redis quit xatosi: ${err.message}`);
+    });
   }
 
   async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
@@ -54,7 +56,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async get(key: string): Promise<string | null> {
     try {
       return await this.client.get(key);
-    } catch {
+    } catch (err) {
+      this.logger.warn(`Redis get xatosi [${key}]: ${(err as Error).message}`);
       return null;
     }
   }
@@ -62,15 +65,18 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async del(key: string): Promise<void> {
     try {
       await this.client.del(key);
-    } catch {
-      /* sokin o'tkazib yuboriladi */
+    } catch (err) {
+      this.logger.warn(`Redis del xatosi [${key}]: ${(err as Error).message}`);
     }
   }
 
   async exists(key: string): Promise<boolean> {
     try {
       return (await this.client.exists(key)) === 1;
-    } catch {
+    } catch (err) {
+      this.logger.warn(
+        `Redis exists xatosi [${key}]: ${(err as Error).message}`,
+      );
       return false;
     }
   }

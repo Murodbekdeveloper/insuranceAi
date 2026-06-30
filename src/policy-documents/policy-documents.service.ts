@@ -46,7 +46,10 @@ export class PolicyDocumentsService {
     try {
       await this.emailQueue.add('send', { policyId, email });
     } catch (err) {
-      this.logger.warn(`Email queue mavjud emas: ${(err as Error).message}`);
+      this.logger.error(
+        `Email queue'ga qo'shib bo'lmadi [policy=${policyId}, email=${email}]: ${(err as Error).message}`,
+        (err as Error).stack,
+      );
     }
   }
 
@@ -102,7 +105,14 @@ export class PolicyDocumentsService {
     try {
       await fs.access(expected);
       return expected;
-    } catch {
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT') {
+        this.logger.error(
+          `PDF fayliga kirish xatosi [${expected}]: ${(err as Error).message}`,
+          (err as Error).stack,
+        );
+      }
       return this.generateAndStore(policy.id);
     }
   }

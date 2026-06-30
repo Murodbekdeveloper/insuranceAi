@@ -19,11 +19,20 @@ export class LoggingInterceptor implements NestInterceptor {
     const now = Date.now();
 
     return next.handle().pipe(
-      tap(() => {
-        const res = context.switchToHttp().getResponse<{ statusCode: number }>();
-        this.logger.log(
-          `${method} ${originalUrl} ${res.statusCode} - ${Date.now() - now}ms`,
-        );
+      tap({
+        next: () => {
+          const res = context
+            .switchToHttp()
+            .getResponse<{ statusCode: number }>();
+          this.logger.log(
+            `${method} ${originalUrl} ${res.statusCode} - ${Date.now() - now}ms`,
+          );
+        },
+        error: (err: Error) => {
+          this.logger.warn(
+            `${method} ${originalUrl} ERROR - ${Date.now() - now}ms: ${err.message}`,
+          );
+        },
       }),
     );
   }
