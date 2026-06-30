@@ -61,4 +61,8 @@ async function bootstrap(): Promise<void> {
   logger.log(`📚 Swagger: http://localhost:${port}/api/docs`);
 }
 
-void bootstrap();
+bootstrap().catch((err) => {
+  const logger = new Logger('Bootstrap');
+  logger.error(`Ilovani ishga tushirishda xatolik: ${err.message}`, err.stack);
+  process.exit(1);
+});

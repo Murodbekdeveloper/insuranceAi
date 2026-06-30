@@ -17,11 +17,21 @@ export class PolicyPdfProcessor extends WorkerHost {
   }
 
   async process(job: Job<PdfJobData>): Promise<void> {
-    this.logger.log(`PDF job boshlandi: policy=${job.data.policyId}`);
-    await this.docs.generateAndStore(job.data.policyId);
+    const { policyId } = job.data;
+    this.logger.log(`PDF job boshlandi: policy=${policyId}`);
+
+    try {
+      await this.docs.generateAndStore(policyId);
+    } catch (err) {
+      this.logger.error(
+        `PDF generatsiya muvaffaqiyatsiz: policy=${policyId}`,
+        (err as Error).stack,
+      );
+      throw err;
+    }
 
     const policy = await this.prisma.policy.findUnique({
-      where: { id: job.data.policyId },
+      where: { id: policyId },
       include: { user: true },
     });
     if (policy?.user.email) {

@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -28,6 +29,8 @@ export interface PublicUser {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
@@ -185,8 +188,11 @@ export class AuthService {
         where: { id: payload.jti, revokedAt: null },
         data: { revokedAt: new Date() },
       });
-    } catch {
-      /* yaroqsiz token — logout baribir muvaffaqiyatli hisoblanadi */
+    } catch (err) {
+      // Yaroqsiz token — logout muvaffaqiyatli hisoblanadi, lekin log qilinadi
+      this.logger.debug(
+        `Logout: token verify/revoke xatosi (e'tiborga olinmaydi): ${(err as Error).message}`,
+      );
     }
   }
 
