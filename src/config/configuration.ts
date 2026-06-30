@@ -13,9 +13,9 @@ export default () => ({
   },
 
   jwt: {
-    accessSecret: process.env.JWT_ACCESS_SECRET ?? 'dev-access-secret-change-me',
+    accessSecret: process.env.JWT_ACCESS_SECRET,
     accessTtl: process.env.JWT_ACCESS_TTL ?? '15m',
-    refreshSecret: process.env.JWT_REFRESH_SECRET ?? 'dev-refresh-secret-change-me',
+    refreshSecret: process.env.JWT_REFRESH_SECRET,
     refreshTtl: process.env.JWT_REFRESH_TTL ?? '30d',
     refreshTtlDays: parseInt(process.env.JWT_REFRESH_TTL_DAYS ?? '30', 10),
   },
@@ -29,4 +29,6 @@ export default () => ({
   },
 
   frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+
+  adminEmails: process.env.ADMIN_EMAILS ?? '',
 });

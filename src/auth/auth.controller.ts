@@ -117,8 +117,9 @@ export class AuthController {
   ) {
     const result = await this.authService.validateGoogleUser(req.user);
     this.setRefreshCookie(res, result.refreshToken);
+    this.setAccessCookie(res, result.accessToken);
     const frontend = this.config.get<string>('frontendUrl');
-    res.redirect(`${frontend}/auth/callback?token=${result.accessToken}`);
+    res.redirect(`${frontend}/auth/callback`);
   }
 
   // ---- Helpers ------------------------------------------------------------
@@ -144,6 +145,16 @@ export class AuthController {
       secure: this.config.get<string>('nodeEnv') === 'production',
       sameSite: 'lax',
       maxAge: ttlDays * 24 * 60 * 60 * 1000,
+      path: '/',
+    });
+  }
+
+  private setAccessCookie(res: Response, token: string): void {
+    res.cookie('access_token', token, {
+      httpOnly: true,
+      secure: this.config.get<string>('nodeEnv') === 'production',
+      sameSite: 'lax',
+      maxAge: 15 * 60 * 1000, // 15 min (access token TTL bilan bir xil)
       path: '/',
     });
   }
